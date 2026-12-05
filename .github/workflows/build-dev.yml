@@ -1,8 +1,7 @@
 name: Build DSH dev
 
-# 我们的自修改版本：从上游指定 tag 取源码 -> 打 LAN 补丁 -> 构建 -> 上传产物。
-# 部署目标：CT117（dsh）。产物不含 node_modules，不含任何密钥。
-# 触发：手动 dispatch，或 push 到 dev 改动本文件/patch 时自动跑。
+# 自修改版本：从上游 tag 取源码 -> 打 LAN 补丁 -> 构建 -> 发布 Release 资产。
+# 产物发布成 Release：匿名可下，可绕开只放 API 的网络通道（镜像站直下）。
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +14,9 @@ on:
     paths:
       - '.github/workflows/build-dev.yml'
       - 'patches/**'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -67,6 +69,15 @@ jobs:
           cd src
           tar czf ../dsh-dev-build.tgz --exclude='./node_modules' --exclude='./.git' --exclude='*.map' .
           ls -lh ../dsh-dev-build.tgz
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete dev-latest --yes --cleanup-tag || true
+          gh release create dev-latest dsh-dev-build.tgz \
+            --title "DSH dev build (0.2.3-alpha.3 + LAN patches)" \
+            --notes "Automated dev build. Upstream: ${{ inputs.upstream_ref || 'dsh-v0.2.3-alpha.3' }}. Patches: crypto.randomUUID polyfill, isLoopbackHostname -> true."
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
