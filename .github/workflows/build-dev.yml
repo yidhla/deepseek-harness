@@ -74,8 +74,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete dev-latest --yes --cleanup-tag || true
+          REPO="${{ github.repository }}"
+          gh release delete dev-latest --repo "$REPO" --yes --cleanup-tag || true
           gh release create dev-latest dsh-dev-build.tgz \
+            --repo "$REPO" \
             --title "DSH dev build (0.2.3-alpha.3 + LAN patches)" \
             --notes "Automated dev build. Upstream: ${{ inputs.upstream_ref || 'dsh-v0.2.3-alpha.3' }}. Patches: crypto.randomUUID polyfill, isLoopbackHostname -> true."
 
