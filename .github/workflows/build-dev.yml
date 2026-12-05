@@ -2,6 +2,7 @@ name: Build DSH dev
 
 # 我们的自修改版本：从上游指定 tag 取源码 -> 打 LAN 补丁 -> 构建 -> 上传产物。
 # 部署目标：CT117（dsh）。产物不含 node_modules，不含任何密钥。
+# 触发：手动 dispatch，或 push 到 dev 改动本文件/patch 时自动跑。
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +10,11 @@ on:
         description: 'Upstream tag/branch to build'
         required: true
         default: 'dsh-v0.2.3-alpha.3'
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/build-dev.yml'
+      - 'patches/**'
 
 jobs:
   build:
@@ -19,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: deepseek-ai/deepseek-harness
-          ref: ${{ inputs.upstream_ref }}
+          ref: ${{ inputs.upstream_ref || 'dsh-v0.2.3-alpha.3' }}
           path: src
           fetch-depth: 1
 
